@@ -1,0 +1,16 @@
+/* Dawnwater Ledger page shell: the lake canvas centred on a deep-water backdrop. */
+* { box-sizing: border-box; }
+html, body { margin: 0; padding: 0; height: 100%; }
+body {
+  background: radial-gradient(120% 90% at 50% 0%, #17384a 0%, #0b2233 55%, #06141f 100%);
+  display: grid; place-items: center; overflow: hidden;
+  font-family: Georgia, "Times New Roman", serif;
+}
+#stage { position: relative; line-height: 0; }
+#lake {
+  width: min(100vw, 160vh); height: auto; aspect-ratio: 1280 / 800;
+  border-radius: 10px; box-shadow: 0 24px 70px rgba(0, 0, 0, .55), 0 0 0 1px rgba(255, 214, 150, .18);
+  cursor: crosshair; touch-action: none; user-select: none; -webkit-user-select: none;
+}
+#fallback { display: none; color: #f3e2bb; line-height: 1.4; text-align: center; }
+noscript + #fallback { display: block; }
