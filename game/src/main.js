@@ -10,6 +10,7 @@ import { drawPanels } from './panels.js';
 import { splash, sparkle, updateParticles } from './particles.js';
 import { drawScene } from './render.js';
 import { speciesById } from './species.js';
+import { claimQuest } from './quests.js';
 import {
   H, W, WATER_Y, buyGear, newGame, nextDay, recordCatch, rollFish, say, sellCreel,
 } from './world.js';
@@ -59,6 +60,10 @@ function doAction(action, data) {
     const result = buyGear(game, data);
     if (result.ok) { sfx.buy(); say(game, `${result.item.name} is yours. Cast like you mean it.`, 3.4); }
     else sfx.denied();
+  }
+  else if (action === 'claim') {
+    const quest = claimQuest(game, data);
+    if (quest) { sfx.coin(); sparkle(880, 560, '#ffd166', 26); say(game, `Quest done: +${quest.reward} coins. The ledger approves.`, 3.2); }
   }
   else if (action === 'nextday') { game.overlay = null; nextDay(game); beginAim(game); sfx.dawnBird(); }
 }
@@ -173,12 +178,24 @@ function setupShot(name) {
     c.phase = 'fight';
     c.dist = 11.4; c.tension = 0.68; c.stamina = 1.05; c.maxStamina = 1.6;
     c.strength = 1.1; c.fishState = 'jump'; c.stateT = 0.5; c.jumpT = 0.42;
-    c.fishX = 872; c.fishY = WATER_Y - 96;
+    c.fishX = 872; c.fishY = WATER_Y - 68;
     game.mode = 'fight';
     game.frozen = true; // hold the leap for the cover frame
     say(game, 'Old Lantern! Hold to reel — release when it runs!', 99);
     splash(872, WATER_Y + 4, 2.2);
     splash(838, WATER_Y + 8, 1.4);
+  } else if (name === 'bite') {
+    seedLedger();
+    game.spot = 'lily';
+    game.clock = 7 * 60 + 12; // first light, when the cove wakes hungry
+    beginAim(game);
+    const c = game.cast;
+    c.phase = 'bite';
+    c.targetX = 880;
+    c.bobber = { x: 880, y: WATER_Y + 4, vx: 0, vy: 0 };
+    game.mode = 'bite';
+    game.frozen = true; // hold the plunge for the frame
+    splash(880, WATER_Y + 4, 1.8);
   } else if (name === 'catch') {
     seedLedger();
     game.spot = 'lily';
@@ -216,8 +233,9 @@ function frame(now) {
     updateFishing(game, dt, { held: game.mouse.down || game.keys.has(' ') });
   }
   playEvents();
-  if (game.frozen && Math.floor(game.time * 2.4) !== Math.floor((game.time - dt) * 2.4)) {
-    splash(game.cast.fishX, WATER_Y + 4, 1.7); // keep the leap wet for the cover
+  if (game.frozen && game.cast && Math.floor(game.time * 2.4) !== Math.floor((game.time - dt) * 2.4)) {
+    const sx = game.cast.phase === 'fight' ? game.cast.fishX : game.cast.bobber.x;
+    splash(sx, WATER_Y + 4, 1.7); // keep the leap (or the plunge) wet for the frame
   }
   updateParticles(dt);
   drawScene(ctx, game);

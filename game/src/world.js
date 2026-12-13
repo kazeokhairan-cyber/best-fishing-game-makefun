@@ -34,6 +34,7 @@ export function newGame(seed = 7) {
     creel: [],                // today's unsold catch: {speciesId, kg, cm, coins, when}
     log: [],                  // every catch ever, newest last
     soldToday: 0,
+    questsClaimed: {},        // "day:questId" -> true, daily quest bonuses paid
     bestKg: 0,
     message: '',
     messageUntil: 0,

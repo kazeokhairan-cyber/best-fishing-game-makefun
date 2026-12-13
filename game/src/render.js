@@ -37,9 +37,9 @@ function mix(a, b, t) {
 
 // Sky/water keyframes: dawn, midday, dusk.
 const SKY = [
-  { top: '#274b73', mid: '#7d7fa8', horizon: '#f6b26b', sun: '#ffd9a0', waterTop: '#3d7ea6', waterBot: '#173f57', hill: '#33506b', hill2: '#243d55' },
-  { top: '#4aa3d8', mid: '#9fd4ec', horizon: '#e8f6f2', sun: '#fff6d8', waterTop: '#3f9db8', waterBot: '#1c5d76', hill: '#5d8a7a', hill2: '#40685c' },
-  { top: '#2e3560', mid: '#8a5a7d', horizon: '#f08a4b', sun: '#ffb37a', waterTop: '#46618c', waterBot: '#1b2f4d', hill: '#3a3f63', hill2: '#2a2f4d' },
+  { top: '#1d5f9e', mid: '#e88ca0', horizon: '#ffb347', sun: '#ffe9b0', waterTop: '#1f9db4', waterBot: '#0d4a63', hill: '#2e6b7a', hill2: '#1e4f5e' },
+  { top: '#1e9be0', mid: '#aee6f5', horizon: '#fff3d6', sun: '#fffbe8', waterTop: '#17b8c4', waterBot: '#0b6b82', hill: '#4fae7d', hill2: '#2f7d5c' },
+  { top: '#3b2a6e', mid: '#c94f7c', horizon: '#ff8c42', sun: '#ffd166', waterTop: '#2a7fa8', waterBot: '#123a5e', hill: '#4a3a6e', hill2: '#33254f' },
 ];
 
 export function palette(game) {
@@ -79,7 +79,9 @@ function drawSky(ctx, game, pal) {
   ctx.fillStyle = halo;
   ctx.fillRect(pal.sunX - 200, pal.sunY - 200, 400, 400);
   ctx.fillStyle = pal.sun;
-  ctx.beginPath(); ctx.arc(pal.sunX, pal.sunY, 34, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(pal.sunX, pal.sunY, 46, 0, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,240,200,0.8)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.arc(pal.sunX, pal.sunY, 54, 0, Math.PI * 2); ctx.stroke();
 
   // Slow clouds, lit from below.
   ctx.fillStyle = 'rgba(255,244,226,0.55)';
@@ -445,7 +447,7 @@ export function drawFish(ctx, sp, x, y, len, { flip = false, tilt = 0, alpha = 1
   ctx.beginPath(); ctx.ellipse(len * 0.02, -depth * 0.16, len * 0.34, depth * 0.13, -0.05, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
   bodyPath();
-  ctx.strokeStyle = 'rgba(20,36,44,0.35)'; ctx.lineWidth = 2; ctx.stroke();
+  ctx.strokeStyle = 'rgba(12,28,38,0.65)'; ctx.lineWidth = Math.max(2.4, len * 0.014); ctx.stroke();
   // Pectoral fin.
   ctx.fillStyle = c.fin;
   ctx.save();
@@ -466,6 +468,32 @@ export function drawFish(ctx, sp, x, y, len, { flip = false, tilt = 0, alpha = 1
   ctx.arc(len * (0.42 + s.snout * 0.1), depth * 0.08, len * 0.045, 0.4, 2.4);
   ctx.stroke();
   ctx.restore();
+}
+
+// The line itself, drawn twice: a dark under-stroke so it reads against sky and water
+// alike, then the bright core. A line you cannot see is a fight you cannot read.
+function drawFishingLine(ctx, x1, y1, cx, cy, x2, y2, { hot = false } = {}) {
+  ctx.lineCap = 'round';
+  ctx.strokeStyle = 'rgba(10,26,38,0.55)'; ctx.lineWidth = 5.2;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
+  ctx.strokeStyle = hot ? '#ff8a5c' : '#ffffff'; ctx.lineWidth = 2.8;
+  ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(cx, cy, x2, y2); ctx.stroke();
+}
+
+// White foam crown where a fish breaks the surface — the splash you can see frozen.
+function drawFoamCrown(ctx, x, power = 1) {
+  ctx.fillStyle = 'rgba(240,252,255,0.9)';
+  for (let i = 0; i < 22; i++) {
+    const dx = (i - 10.5) * 8.5 * power + Math.sin(i * 12.9) * 5;
+    const hgt = Math.max(4, (30 - Math.abs(i - 10.5) * 2.7) * power) * (0.7 + ((i * 37) % 10) / 22);
+    ctx.beginPath();
+    ctx.ellipse(x + dx, WATER_Y + 2 - hgt * 0.4, 5.2 * power, hgt * 0.42, dx * 0.005, 0, Math.PI * 2);
+    ctx.fill();
+  }
+  ctx.strokeStyle = 'rgba(240,252,255,0.55)'; ctx.lineWidth = 2.6;
+  ctx.beginPath(); ctx.ellipse(x, WATER_Y + 7, 92 * power, 15 * power, 0, 0, Math.PI * 2); ctx.stroke();
+  ctx.strokeStyle = 'rgba(240,252,255,0.3)'; ctx.lineWidth = 2;
+  ctx.beginPath(); ctx.ellipse(x, WATER_Y + 9, 134 * power, 22 * power, 0, 0, Math.PI * 2); ctx.stroke();
 }
 
 function drawLineAndBobber(ctx, game, tip) {
@@ -496,17 +524,28 @@ function drawLineAndBobber(ctx, game, tip) {
     return;
   }
   if (c.phase === 'waiting' || c.phase === 'bite') {
-    const dip = c.phase === 'bite' ? 16 : c.dipped * 9;
+    const dip = c.phase === 'bite' ? 20 : c.dipped * 9;
     const bobY = WATER_Y + 4 + Math.sin(game.time * 2.2) * 2.4 + dip;
-    ctx.strokeStyle = 'rgba(245,250,255,0.8)'; ctx.lineWidth = 1.8;
-    ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
-    ctx.quadraticCurveTo((tip.x + c.bobber.x) / 2, WATER_Y - 66, c.bobber.x, bobY - 8);
-    ctx.stroke();
+    drawFishingLine(ctx, tip.x, tip.y, (tip.x + c.bobber.x) / 2, WATER_Y - 66, c.bobber.x, bobY - 10);
+    // The fish under the bobber, circling in — visible hunger before the plunge.
+    ctx.fillStyle = 'rgba(8,36,50,0.55)';
+    const circ = game.time * (c.phase === 'bite' ? 3.4 : 1.4);
+    ctx.save();
+    ctx.translate(c.bobber.x + Math.cos(circ) * 52, WATER_Y + 58 + Math.sin(circ) * 12);
+    ctx.scale(Math.sin(circ) > 0 ? -1 : 1, 1);
+    ctx.beginPath(); ctx.ellipse(0, 0, 46, 13, 0, 0, Math.PI * 2); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(-42, 0); ctx.lineTo(-66, -15); ctx.lineTo(-66, 15); ctx.closePath(); ctx.fill();
+    ctx.restore();
     if (c.phase === 'bite') {
-      ctx.strokeStyle = 'rgba(255,90,70,0.9)'; ctx.lineWidth = 3;
-      const r = 30 + Math.sin(game.time * 16) * 6;
-      ctx.beginPath(); ctx.ellipse(c.bobber.x, WATER_Y + 8, r, r * 0.26, 0, 0, Math.PI * 2); ctx.stroke();
-      text(ctx, '!', c.bobber.x, WATER_Y - 58, { size: 54, color: '#ff5a46', align: 'center' });
+      drawFoamCrown(ctx, c.bobber.x, 0.8);
+      // The bite badge: a red disc and a shout, unmissable at any size.
+      const pulse = 1 + Math.sin(game.time * 14) * 0.09;
+      ctx.fillStyle = '#e83a26';
+      ctx.beginPath(); ctx.arc(c.bobber.x, WATER_Y - 104, 40 * pulse, 0, Math.PI * 2); ctx.fill();
+      ctx.strokeStyle = '#fff7e6'; ctx.lineWidth = 4.5;
+      ctx.beginPath(); ctx.arc(c.bobber.x, WATER_Y - 104, 40 * pulse, 0, Math.PI * 2); ctx.stroke();
+      text(ctx, '!', c.bobber.x, WATER_Y - 102, { size: 62, color: '#ffffff', align: 'center' });
+      text(ctx, 'IT BITES — STRIKE!', c.bobber.x, WATER_Y - 168, { size: 34, color: '#ffd166', align: 'center' });
     }
     drawBobber(ctx, c.bobber.x, bobY, dip * 0.02);
     return;
@@ -516,14 +555,21 @@ function drawLineAndBobber(ctx, game, tip) {
     const taut = c.tension;
     const sag = Math.max(0, (0.32 - taut)) * 260;
     const vib = taut > 0.8 ? Math.sin(game.time * 55) * 2.2 : 0;
-    ctx.strokeStyle = taut > 0.86 ? 'rgba(255,120,90,0.95)' : 'rgba(245,250,255,0.92)';
-    ctx.lineWidth = 2.2;
-    ctx.beginPath(); ctx.moveTo(tip.x, tip.y);
-    ctx.quadraticCurveTo((tip.x + fx) / 2, (tip.y + fy) / 2 + sag + vib, fx - 6, fy - 8);
-    ctx.stroke();
-    const len = 92 + Math.min(120, c.fish.cm * 1.7);
+    const len = 104 + Math.min(136, c.fish.cm * 1.9);
+    // Line runs to the fish's mouth, where the hook and lure sit — visibly on the line.
+    const mouthX = fx - len * 0.44;
+    const mouthY = fy - 4;
+    if (fy < WATER_Y + 30) drawFoamCrown(ctx, fx, 0.65 + Math.min(0.7, c.fish.cm / 130));
+    drawFishingLine(ctx, tip.x, tip.y, (tip.x + mouthX) / 2, (tip.y + mouthY) / 2 + sag + vib, mouthX, mouthY, { hot: taut > 0.86 });
     const tilt = c.fishState === 'jump' ? -0.7 + c.jumpT * 1.5 : Math.sin(game.time * 6) * 0.14;
     drawFish(ctx, c.species, fx, fy, len, { flip: c.fishState !== 'run', tilt, wiggle: game.time * 11 });
+    // Hook + flashing lure at the mouth.
+    ctx.strokeStyle = '#e8f2f8'; ctx.lineWidth = 3.4;
+    ctx.beginPath(); ctx.arc(mouthX - 2, mouthY + 7, 8, Math.PI * 0.9, Math.PI * 2.15); ctx.stroke();
+    ctx.fillStyle = '#ff5a46';
+    ctx.beginPath(); ctx.ellipse(mouthX - 12, mouthY - 3, 10, 5.5, -0.5, 0, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#ffd166';
+    ctx.beginPath(); ctx.arc(mouthX - 16, mouthY - 6, 3.6, 0, Math.PI * 2); ctx.fill();
     if (c.fishState === 'run') text(ctx, 'IT RUNS — GIVE LINE!', fx, Math.max(150, fy - 108), { size: 27, color: '#ffb37a', align: 'center' });
     if (c.fishState === 'rest') text(ctx, 'It rests — reel now!', fx, Math.max(150, fy - 108), { size: 25, color: '#a7e8c0', align: 'center' });
     void stats;
@@ -533,12 +579,14 @@ function drawLineAndBobber(ctx, game, tip) {
 function drawBobber(ctx, x, y, tilt) {
   ctx.save(); ctx.translate(x, y); ctx.rotate(tilt);
   ctx.fillStyle = '#f4f1e6';
-  ctx.beginPath(); ctx.arc(0, 0, 11, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.fill();
   ctx.fillStyle = '#d93b2e';
-  ctx.beginPath(); ctx.arc(0, 0, 11, Math.PI, Math.PI * 2); ctx.fill();
-  ctx.fillRect(-2, -24, 4, 14);
+  ctx.beginPath(); ctx.arc(0, 0, 15, Math.PI, Math.PI * 2); ctx.fill();
+  ctx.strokeStyle = 'rgba(12,28,38,0.6)'; ctx.lineWidth = 2.2;
+  ctx.beginPath(); ctx.arc(0, 0, 15, 0, Math.PI * 2); ctx.stroke();
+  ctx.fillStyle = '#33302c'; ctx.fillRect(-2.5, -34, 5, 20);
   ctx.fillStyle = '#ffd166';
-  ctx.beginPath(); ctx.arc(0, -26, 4.4, 0, Math.PI * 2); ctx.fill();
+  ctx.beginPath(); ctx.arc(0, -37, 6, 0, Math.PI * 2); ctx.fill();
   ctx.restore();
 }
 

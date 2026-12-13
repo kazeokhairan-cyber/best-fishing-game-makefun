@@ -11,7 +11,8 @@ gold ring and charge your cast to land on it, read the bobber (nibbles lie — s
 only when it plunges), then fight the fish on a tension meter: reel in the green,
 give line when it runs, never let it go slack or strain past your line. The day
 turns from dawn to dusk and the fish feed with it; sell the creel, buy a better rod,
-line and lure, and chase Old Lantern in the deep channel at last light. Synthesized
+line and lure, claim three rotating daily quests, fill the nine-species collection,
+and chase Old Lantern in the deep channel at last light. Synthesized
 sound, no libraries, no network — plain static files.
 
 Play with mouse and keyboard (aim with mouse or ←/→, hold Space/click to charge and
