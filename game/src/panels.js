@@ -58,6 +58,21 @@ export function drawHud(game, ctx) {
   button(game, ctx, 1136, 10, 128, 44, 'Ledger [L]', 'ledger', null, { size: 20 });
   drawSpotPills(game, ctx);
   drawQuestTicker(game, ctx);
+  drawGearChip(game, ctx);
+}
+
+// The tackle in hand, always readable: gear that changes the cast, named on screen.
+function drawGearChip(game, ctx) {
+  if (game.mode === 'title' || game.mode === 'aim' || game.overlay) return;
+  const stats = gearStats(game);
+  const label = `🎣 ${stats.rod.name} · ${stats.lure.name}`;
+  ctx.font = 'bold 16.5px Georgia, serif';
+  const w = ctx.measureText(label).width + 30;
+  ctx.fillStyle = 'rgba(8,26,38,0.72)';
+  roundRect(ctx, 16, 122, w, 34, 17); ctx.fill();
+  ctx.strokeStyle = 'rgba(255,230,180,0.4)'; ctx.lineWidth = 1.6;
+  roundRect(ctx, 16, 122, w, 34, 17); ctx.stroke();
+  text(ctx, label, 16 + w / 2, 140, { size: 16.5, align: 'center', color: '#e8ddc2' });
 }
 
 // The three spots, always visible top-right: where you are, and where else the
@@ -170,10 +185,12 @@ export function drawPowerMeter(game, ctx) {
 export function drawTensionMeter(game, ctx) {
   const c = game.cast;
   if (!c || c.phase !== 'fight') return;
-  const x = 380, y = 168, w = 560, h = 38;
-  panel(ctx, x - 18, y - 46, w + 36, 146, 16);
+  const x = 404, y = 156, w = 492, h = 34;
+  panel(ctx, x - 18, y - 46, w + 36, 172, 16);
+  const stateLabel = { run: '▶ IT RUNS', jump: '↑ IT JUMPS!', rest: '● it rests', cruise: '● it cruises' }[c.fishState] || '';
   const fishLabel = c.species ? `${c.species.name} · ${c.fish.kg.toFixed(2)} kg` : 'LINE TENSION';
   text(ctx, fishLabel, x, y - 22, { size: 23, color: GOLD });
+  text(ctx, stateLabel, x + w * 0.62, y - 22, { size: 19, align: 'center', color: c.fishState === 'run' ? '#ffb37a' : '#a7e8c0' });
   text(ctx, `${c.dist.toFixed(1)} m out`, x + w, y - 22, { size: 23, align: 'right', color: '#a7e8c0' });
   // Zones: slack (blue), green (safe), strain (red). Needle = tension.
   const zones = [[0, 0.32, '#4d7fa8'], [0.32, 0.82, '#3fae6a'], [0.82, 1.15, '#d94f3d']];
@@ -199,6 +216,13 @@ export function drawTensionMeter(game, ctx) {
   roundRect(ctx, x + 118, y + h + 39, w - 118, 14, 7); ctx.fill();
   ctx.fillStyle = '#f2c94c';
   if (stam > 0) { roundRect(ctx, x + 118, y + h + 39, (w - 118) * stam, 14, 7); ctx.fill(); }
+  // Distance to the dock: reel the fish marker home to the net.
+  const dy = y + h + 78;
+  text(ctx, '⚓ dock', x, dy, { size: 16, color: '#bcd6de', weight: 'normal' });
+  ctx.strokeStyle = 'rgba(160,210,230,0.5)'; ctx.lineWidth = 3;
+  ctx.beginPath(); ctx.moveTo(x + 74, dy); ctx.lineTo(x + w - 8, dy); ctx.stroke();
+  const fx = x + 74 + Math.min(1, c.dist / 15) * (w - 82);
+  if (c.species) drawFish(ctx, c.species, fx, dy, 40, { flip: true, wiggle: game.time * 9 });
 }
 
 export function drawTitle(game, ctx) {
@@ -256,12 +280,36 @@ export function drawLandedCard(game, ctx) {
     roundRect(ctx, x + w - 196, y + 18, 178, 40, 20); ctx.stroke();
     text(ctx, '★ NEW SPECIES!', x + w - 107, y + 39, { size: 19, align: 'center', color: '#ffffff' });
   }
-  // The fish, presented big with a soft pool of light.
-  const glow = ctx.createRadialGradient(x + w / 2, y + 178, 10, x + w / 2, y + 178, 210);
-  glow.addColorStop(0, 'rgba(255,220,150,0.4)'); glow.addColorStop(1, 'rgba(255,220,150,0)');
-  ctx.fillStyle = glow; ctx.fillRect(x + 10, y + 56, w - 20, 240);
-  drawFish(ctx, sp, x + w / 2, y + 188, Math.min(332, 150 + fish.cm * 2.6), { wiggle: game.time * 7 });
   text(ctx, `CATCH #${game.log.length} — LOGGED`, x + 30, y + 40, { size: 21, color: GOLD });
+  // The fish, presented big: sunburst rays and sparkles behind it, clear of the title.
+  ctx.save();
+  roundRect(ctx, x + 12, y + 64, w - 24, 212, 14); ctx.clip();
+  const burst = ctx.createRadialGradient(x + w / 2, y + 176, 8, x + w / 2, y + 176, 230);
+  burst.addColorStop(0, 'rgba(255,224,160,0.5)'); burst.addColorStop(1, 'rgba(255,224,160,0.04)');
+  ctx.fillStyle = burst; ctx.fillRect(x + 12, y + 64, w - 24, 212);
+  ctx.fillStyle = 'rgba(255,220,150,0.13)';
+  for (let i = 0; i < 12; i++) {
+    const a = (i / 12) * Math.PI * 2 + game.time * 0.12;
+    ctx.beginPath();
+    ctx.moveTo(x + w / 2, y + 176);
+    ctx.lineTo(x + w / 2 + Math.cos(a) * 250, y + 176 + Math.sin(a) * 250);
+    ctx.lineTo(x + w / 2 + Math.cos(a + 0.16) * 250, y + 176 + Math.sin(a + 0.16) * 250);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.fillStyle = 'rgba(255,240,200,0.9)';
+  for (let i = 0; i < 18; i++) {
+    const sx = x + 36 + ((i * 83) % (w - 72));
+    const sy = y + 84 + ((i * 47) % 176);
+    const r = 2 + (i % 3) * 1.4;
+    ctx.beginPath();
+    ctx.moveTo(sx, sy - r * 2.2); ctx.lineTo(sx + r * 0.7, sy - r * 0.7);
+    ctx.lineTo(sx + r * 2.2, sy); ctx.lineTo(sx + r * 0.7, sy + r * 0.7);
+    ctx.lineTo(sx, sy + r * 2.2); ctx.lineTo(sx - r * 0.7, sy + r * 0.7);
+    ctx.lineTo(sx - r * 2.2, sy); ctx.lineTo(sx - r * 0.7, sy - r * 0.7);
+    ctx.closePath(); ctx.fill();
+  }
+  ctx.restore();
+  drawFish(ctx, sp, x + w / 2, y + 172, Math.min(272, 140 + fish.cm * 2.4), { wiggle: game.time * 7 });
   text(ctx, sp.name, x + w / 2, y + 292, { size: 44, align: 'center' });
   text(ctx, `${rarityStars(sp.rarity)} ${sp.rarity.toUpperCase()}`, x + w / 2, y + 330, { size: 23, align: 'center', color: RARITY_COLORS[sp.rarity] });
   text(ctx, `${fish.kg.toFixed(2)} kg · ${fish.cm} cm · worth ${fish.coins} coins`, x + w / 2, y + 366, { size: 27, align: 'center', color: GOLD });
